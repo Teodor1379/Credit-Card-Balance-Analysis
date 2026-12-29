@@ -1,0 +1,10 @@
+"","Real","Predicted","Freq"
+"1","low","low",84
+"2","middle","low",3
+"3","high","low",0
+"4","low","middle",54
+"5","middle","middle",123
+"6","high","middle",50
+"7","low","high",0
+"8","middle","high",19
+"9","high","high",67
