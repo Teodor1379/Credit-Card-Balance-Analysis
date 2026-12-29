@@ -10,7 +10,7 @@ for (package in PACKAGES) {
 
 DATA_FILE   = "Data/Data_000.csv"
 FIGURES     = "Figures"
-RESULTS     = "Results"
+RESULTS     = c(csv = "Results/Results_001", json = "Results/Results_002")
 
 ALPHA       = 0.05
 DPI         = 150
@@ -18,7 +18,7 @@ WIDTH       = 10
 BLUE        = rgb(0.27, 0.51, 0.71, 0.6)
 
 dir.create(FIGURES, showWarnings = FALSE)
-dir.create(RESULTS, showWarnings = FALSE)
+for (folder in RESULTS) dir.create(folder, showWarnings = FALSE, recursive = TRUE)
 
 SAVE_PLOT <- function(name, height, layout, expr) {
     png(file.path(FIGURES, paste0(name, ".png")),
@@ -30,7 +30,7 @@ SAVE_PLOT <- function(name, height, layout, expr) {
 }
 
 SAVE_TABLE <- function(table, name) {
-    write.csv(table, file.path(RESULTS, paste0(name, ".csv")))
+    write.csv(table, file.path(RESULTS["csv"], paste0(name, ".csv")))
 }
 
 SAVE_VALUES <- function(values, name) {
@@ -39,7 +39,7 @@ SAVE_VALUES <- function(values, name) {
     }))
 
     writeLines(c("{", paste(items, collapse = ",\n"), "}"),
-               file.path(RESULTS, paste0(name, ".json")))
+               file.path(RESULTS["json"], paste0(name, ".json")))
 }
 
 SEED = 2024
@@ -55,7 +55,7 @@ cleaning <- list(rows       = nrow(clients),
                  zero       = sum(clients$Balance == 0))
 
 print(unlist(cleaning))
-SAVE_VALUES(cleaning, "cleaning")
+SAVE_VALUES(cleaning, "Results_001")
 
 clients$Ethnicity <- factor(clients$Ethnicity)
 clients$Student   <- factor(clients$Student, levels = c("No", "Yes"))
@@ -87,8 +87,8 @@ variation <- t(sapply(clients[CONTINUOUS], function(x) {
 
 print(round(center, 3)); print(round(variation, 3))
 
-SAVE_TABLE(center,    "center")
-SAVE_TABLE(variation, "variation")
+SAVE_TABLE(center,    "Results_001")
+SAVE_TABLE(variation, "Results_002")
 
 SAVE_PLOT("Images_001", 7.6, c(3, 4), {
     for (v in CONTINUOUS) {
@@ -118,14 +118,14 @@ normality <- t(sapply(clients[CONTINUOUS], function(x) {
 }))
 
 print(normality)
-SAVE_TABLE(normality, "normality")
+SAVE_TABLE(normality, "Results_003")
 
 categories <- data.frame(Count = as.vector(table(clients$Ethnicity)),
                          Share = as.vector(prop.table(table(clients$Ethnicity))),
                          row.names = levels(clients$Ethnicity))
 
 print(categories)
-SAVE_TABLE(categories, "categories")
+SAVE_TABLE(categories, "Results_004")
 
 SAVE_PLOT("Images_002", 2.4, c(1, 1), {
     par(mar = c(4, 10, 1, 1))
@@ -146,10 +146,10 @@ groups.mad    <- GROUPS(mad)
 
 print(groups.mean); print(groups.median); print(groups.sd); print(groups.mad)
 
-SAVE_TABLE(groups.mean,   "groups_mean")
-SAVE_TABLE(groups.median, "groups_median")
-SAVE_TABLE(groups.sd,     "groups_sd")
-SAVE_TABLE(groups.mad,    "groups_mad")
+SAVE_TABLE(groups.mean,   "Results_005")
+SAVE_TABLE(groups.median, "Results_006")
+SAVE_TABLE(groups.sd,     "Results_007")
+SAVE_TABLE(groups.mad,    "Results_008")
 
 
 
@@ -181,7 +181,7 @@ correlations <- t(sapply(NUMERIC, function(v) {
 }))
 
 print(round(correlations, 4))
-SAVE_TABLE(correlations, "correlations")
+SAVE_TABLE(correlations, "Results_009")
 
 SAVE_PLOT("Images_005", 3.8, c(1, 3), {
     for (v in NUMERIC) {
@@ -199,7 +199,7 @@ SAVE_PLOT("Images_005", 3.8, c(1, 3), {
 cor.matrix <- cor(clients[CONTINUOUS])
 
 print(round(cor.matrix, 3))
-SAVE_TABLE(cor.matrix, "correlation_matrix")
+SAVE_TABLE(cor.matrix, "Results_010")
 
 SAVE_PLOT("Images_006", 4.2, c(1, 1), {
     corrplot(corr = cor.matrix, method = "circle", addCoef.col = "black",
@@ -221,7 +221,7 @@ checks <- c(sapply(split(clients$Balance, clients$Student),
 
 print(checks)
 SAVE_TABLE(data.frame(Count   = c(table(clients$Student), table(clients$Ethnicity)),
-                      p.value = checks), "checks")
+                      p.value = checks), "Results_011")
 
 H1 <- wilcox.test(x = clients$Balance, alternative = "two.sided", mu = MU)
 H2 <- wilcox.test(Balance ~ Student, data = clients, alternative = "two.sided")
@@ -243,7 +243,7 @@ hypotheses <- data.frame(
     row.names = c("H1", "H2", "H3"))
 
 print(hypotheses)
-SAVE_TABLE(hypotheses, "hypotheses")
+SAVE_TABLE(hypotheses, "Results_012")
 
 student.groups <- data.frame(
     Count  = as.vector(table(clients$Student)),
@@ -252,7 +252,7 @@ student.groups <- data.frame(
     row.names = levels(clients$Student))
 
 print(student.groups)
-SAVE_TABLE(student.groups, "student_groups")
+SAVE_TABLE(student.groups, "Results_013")
 
 SAVE_VALUES(list(mu        = MU,
                  mean      = mean(clients$Balance),
@@ -262,7 +262,7 @@ SAVE_VALUES(list(mu        = MU,
                  z.crit    = qnorm(1 - ALPHA / 2),
                  chi.df    = unname(H3$parameter),
                  chi.value = unname(H3$statistic),
-                 chi.crit  = qchisq(1 - ALPHA, H3$parameter)), "tests")
+                 chi.crit  = qchisq(1 - ALPHA, H3$parameter)), "Results_002")
 
 INTERVAL <- function(test) {
     c(Estimate = unname(test$estimate),
@@ -282,7 +282,7 @@ by.ethnicity <- t(sapply(split(clients$Balance, clients$Ethnicity), function(x) 
 intervals <- rbind(centre = INTERVAL(I1), student = INTERVAL(I2), by.ethnicity)
 
 print(intervals)
-SAVE_TABLE(intervals, "intervals")
+SAVE_TABLE(intervals, "Results_014")
 
 
 
@@ -312,7 +312,7 @@ estimates <- data.frame(
     Upper     = sapply(MODELS, function(m) confint(m, level = 1 - ALPHA)[2, 2]))
 
 print(estimates)
-SAVE_TABLE(estimates, "estimates")
+SAVE_TABLE(estimates, "Results_015")
 
 comparison <- data.frame(
     Variable  = estimates$Variable,
@@ -328,7 +328,7 @@ BEST                <- MODELS[[BEST_NAME]]
 comparison$Selected <- names(MODELS) == BEST_NAME
 
 print(comparison)
-SAVE_TABLE(comparison, "comparison")
+SAVE_TABLE(comparison, "Results_016")
 
 clients$predicted <- fitted(BEST)
 clients$error     <- residuals(BEST)
@@ -352,15 +352,15 @@ errors.student   <- ERRORS(clients$Student)
 
 print(errors.limit); print(errors.ethnicity); print(errors.student)
 
-SAVE_TABLE(errors.limit,     "errors_limit")
-SAVE_TABLE(errors.ethnicity, "errors_ethnicity")
-SAVE_TABLE(errors.student,   "errors_student")
+SAVE_TABLE(errors.limit,     "Results_017")
+SAVE_TABLE(errors.ethnicity, "Results_018")
+SAVE_TABLE(errors.student,   "Results_019")
 
 SHOWN   = c("Income", "Limit", "Age", "Student", "Balance", "predicted")
 largest <- clients[order(-abs(clients$error))[1:8], c(SHOWN, "error")]
 
 print(largest)
-SAVE_TABLE(largest, "largest_errors")
+SAVE_TABLE(largest, "Results_020")
 
 SAVE_PLOT("Images_007", 3.8, c(1, 2), {
     plot(clients$predicted, clients$Balance, pch = 20, cex = 0.8, col = BLUE,
@@ -378,7 +378,7 @@ SAVE_VALUES(list(best     = BEST_NAME,
                  mae      = mean(abs(clients$error)),
                  within   = mean(abs(clients$error) <= 200),
                  negative = sum(clients$predicted < 0),
-                 zero.at  = -coef(BEST)[[1]] / coef(BEST)[[2]]), "selection")
+                 zero.at  = -coef(BEST)[[1]] / coef(BEST)[[2]]), "Results_003")
 
 debtors  <- clients[clients$Balance > 0, ]
 POSITIVE <- lm(formula(BEST), data = debtors)
@@ -397,12 +397,12 @@ sensitivity <- rbind(all     = SENSITIVITY(BEST, clients),
                      debtors = SENSITIVITY(POSITIVE, debtors))
 
 print(sensitivity)
-SAVE_TABLE(sensitivity, "sensitivity")
+SAVE_TABLE(sensitivity, "Results_021")
 
 SAVE_VALUES(list(limit.zero  = median(clients$Limit[clients$Balance == 0]),
                  limit.debt  = median(debtors$Limit),
                  below.zero  = sum(clients$predicted < 0 & clients$Balance == 0)),
-            "sensitivity_summary")
+            "Results_004")
 
 LIMIT_VALUES = c(2000, 4000, 6000, 8000)
 
@@ -418,12 +418,12 @@ predictions <- data.frame(Fit        = confidence[, "fit"],
                           row.names  = LIMIT_VALUES)
 
 print(predictions)
-SAVE_TABLE(predictions, "predictions")
+SAVE_TABLE(predictions, "Results_022")
 
 own <- predict(BEST, clients, interval = "prediction", level = 1 - ALPHA)
 
 SAVE_VALUES(list(coverage = mean(clients$Balance >= own[, "lwr"] &
-                                 clients$Balance <= own[, "upr"])), "prediction")
+                                 clients$Balance <= own[, "upr"])), "Results_005")
 
 index  <- sample(nrow(clients), nrow(clients) %/% 2)
 first  <- clients[index, ]
@@ -451,7 +451,7 @@ halves <- data.frame(
     row.names = c("all", "first", "second"))
 
 print(halves)
-SAVE_TABLE(halves, "halves")
+SAVE_TABLE(halves, "Results_023")
 
 
 
@@ -470,7 +470,7 @@ diagnostics <- t(sapply(MODELS, function(m) {
 }))
 
 print(round(diagnostics, 4))
-SAVE_TABLE(diagnostics, "diagnostics")
+SAVE_TABLE(diagnostics, "Results_024")
 
 K = qnorm(1 - ALPHA / 2)
 
@@ -526,4 +526,4 @@ flows   <- table(Real      = cut(clients$Balance, BREAKS,
                                  labels = LEVELS, right = FALSE))
 
 print(flows)
-SAVE_TABLE(as.data.frame(flows), "flows")
+SAVE_TABLE(as.data.frame(flows), "Results_025")
